@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mots fléchés</title>
+<meta name="claude:search" content="Jeu de mots fléchés en français, jouable sur iPhone et sur ordinateur. Chaque grille est créée à la volée avec des mots et des définitions inédits, dans la taille choisie. Le niveau s'ajuste lentement selon l'aisance du joueur, et la progression est sauvegardée. Grille façon magazine de jeux, cases définitions jaunes avec flèches, clavier AZERTY à l'écran.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd23f,#17150f);--ink:light-dark(#16140e,#f4efe0);
+--paper:light-dark(#ffffff,#24211a);--def:light-dark(#fff3c4,#3b3420);--dead:light-dark(#e9c33a,#2c281c);
+--line:light-dark(#16140e,#0b0a07);--soft:light-dark(#5a5236,#b9b29b);
+--sel:light-dark(#cfe0ff,#24406e);--cur:#2f62ff;--bad:#e23b2e;--giv:light-dark(#0f7a4a,#5fd39a);
+--panel:light-dark(#fff8dc,#211e16);--btn:light-dark(#16140e,#f4efe0);--btnink:light-dark(#ffd23f,#17150f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow:hidden;
+-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px 4px}
+h1{font:800 22px/1 Archivo,sans-serif;margin:0;letter-spacing:-.02em;white-space:nowrap}
+h1 span{display:inline-block;transform:rotate(-4deg);background:var(--ink);color:var(--bg);padding:2px 6px;border-radius:4px;margin-left:2px}
+#lvl{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;font-size:14px;font-weight:600;min-height:36px}
+#lvl b{background:var(--ink);color:var(--bg);border-radius:999px;padding:2px 8px;font-size:13px}
+#timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;min-width:44px;text-align:right}
+.ib{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--paper);display:grid;place-items:center;padding:0}
+.ib svg{width:20px;height:20px}
+#clue{margin:4px 12px 6px;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:52px;display:flex;align-items:center;gap:10px}
+#clue .ar{font-size:22px;font-weight:800;color:var(--cur);flex:none;width:22px;text-align:center}
+#clue .tx{font:600 19px/1.2 'Barlow Condensed',Archivo,sans-serif;flex:1}
+#clue .ln{font-size:13px;color:var(--soft);flex:none}
+#wrap{position:relative;display:grid;place-items:center;padding:0 8px;overflow:hidden}
+#grid{display:grid;border:3px solid var(--line);background:var(--line);gap:1px;box-shadow:6px 6px 0 var(--line);touch-action:manipulation}
+.c{width:var(--cs);height:var(--cs);position:relative;background:var(--paper);overflow:visible}
+.l{display:grid;place-items:center;font:800 calc(var(--cs)*.56)/1 Archivo,sans-serif;cursor:pointer}
+.l.w{background:var(--sel)}
+.l.a{background:var(--cur);color:#fff}
+.l.giv{color:var(--giv)}.l.a.giv{color:#d9ffe9}
+.l.hin{color:var(--cur)}.l.a.hin{color:#fff;text-decoration:underline}
+.l.bad{color:var(--bad)}.l.bad::after{content:"";position:absolute;inset:auto 18% 10% 18%;height:2px;background:var(--bad)}
+.l.a.bad{color:#ffd6d2}
+.x{background:var(--dead)}
+.d{background:var(--def);display:flex;flex-direction:column;cursor:pointer}
+.q{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:1px;position:relative;overflow:visible}
+.q+.q{border-top:1px solid var(--line)}
+.q span{display:block;overflow:hidden;max-height:100%;font:500 calc(var(--cs)*.2)/1.02 'Barlow Condensed',sans-serif;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;color:var(--ink)}
+.q.qa{background:var(--cur)}.q.qa span{color:#fff}
+.q.qw{background:var(--sel)}
+.q.h::after,.q.v::after{content:"";position:absolute;z-index:2;border:calc(var(--cs)*.09) solid transparent}
+.q.h::after{right:calc(var(--cs)*-.18 - 1px);top:50%;transform:translateY(-50%);border-left-color:var(--line);border-right-width:0}
+.q.v::after{bottom:calc(var(--cs)*-.18 - 1px);left:50%;transform:translateX(-50%);border-top-color:var(--line);border-bottom-width:0}
+#bar{display:flex;gap:8px;padding:10px 12px 6px;justify-content:center;flex-wrap:wrap}
+.bt{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.bt.pri{background:var(--btn);color:var(--btnink)}
+.bt:focus-visible,.ib:focus-visible,.k:focus-visible{outline:3px solid var(--cur);outline-offset:2px}
+#kb{padding:4px 4px 8px;display:none;gap:6px;flex-direction:column}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;height:48px;border-radius:8px;border:0;background:var(--paper);box-shadow:0 2px 0 var(--line);font:700 19px/1 Archivo,sans-serif;padding:0}
+.k.w2{max-width:68px;flex:1.5;font-size:15px}
+.k:active{transform:translateY(2px);box-shadow:none}
+body.touch #kb{display:flex}
+body.touch #btnDir{display:none}
+@media (max-width:420px){.bt{padding:0 12px;font-size:15px}#bar{gap:6px;padding-top:8px}h1{font-size:19px}}
+#load{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px}
+#load.on{display:grid}
+#load .box{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:20px 22px;max-width:360px;box-shadow:6px 6px 0 var(--line)}
+#load .pb{height:10px;border:2px solid var(--line);border-radius:99px;margin-top:12px;overflow:hidden}
+#load .pb i{display:block;height:100%;width:0;background:var(--cur);transition:width .3s}
+dialog{border:3px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:8px 8px 0 var(--line)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dl{padding:18px 18px 16px;overflow:auto}
+.dl h2{font:800 24px/1.1 Archivo,sans-serif;margin:0 0 12px}
+.dl h3{font-size:15px;margin:18px 0 8px}
+.dl p{margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:64px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:var(--cur);height:32px}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.sw input{width:22px;height:22px;accent-color:var(--cur)}
+.small{font-size:13px;color:var(--soft)}
+.big{font:800 44px/1 Archivo,sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.kpis div{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.kpis b{display:block;font-size:20px}
+.kpis span{font-size:12px;color:var(--soft)}
+.hist{display:flex;align-items:flex-end;gap:3px;height:90px;border-bottom:2px solid var(--line);padding-top:6px}
+.hist i{flex:1;background:var(--cur);border-radius:3px 3px 0 0;min-height:3px}
+.meter{height:12px;border:2px solid var(--line);border-radius:99px;overflow:hidden;background:var(--paper)}
+.meter i{display:block;height:100%;background:var(--cur)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#sync{font-size:12px;color:var(--soft);text-align:center;padding:0 0 4px}
+@media (min-width:900px){
+  #app{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto minmax(0,1fr) auto}
+  header{grid-column:1/-1}
+  #clue{grid-column:1;grid-row:2}
+  #wrap{grid-column:1;grid-row:3}
+  #bar{grid-column:2;grid-row:2/4;flex-direction:column;justify-content:flex-start;padding:4px 16px}
+  #bar .bt{width:100%;justify-content:flex-start}
+  #kb{grid-column:1/-1}
+  #sync{grid-column:1/-1}
+  #app #side{display:block}
+}
+#side{display:none;margin-top:10px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px}
+#side h3{margin:0 0 6px;font-size:15px}
+.keys{font-size:13px;color:var(--soft);margin:8px 0 0;padding-left:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Mots <span>fléchés</span></h1>
+    <button id="lvl" type="button" aria-label="Progression"><b id="lvlN">1,0</b><span id="lvlT">Débutant</span></button>
+    <span id="timer">0:00</span>
+    <button class="ib" id="btnSet" type="button" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </header>
+  <div id="clue" aria-live="polite"><span class="ar" id="clueA">→</span><span class="tx" id="clueT">Choisis une taille de grille, puis lance une nouvelle grille.</span><span class="ln" id="clueL"></span></div>
+  <div id="wrap">
+    <div id="grid" role="grid" aria-label="Grille de mots fléchés"></div>
+    <div id="load"><div class="box"><b id="loadT">Création de la grille…</b><p class="small" id="loadS"></p><div class="pb"><i id="loadP"></i></div></div></div>
+  </div>
+  <div id="bar">
+    <button class="bt pri" id="btnNew" type="button">Nouvelle grille</button>
+    <button class="bt" id="btnCheck" type="button">Vérifier</button>
+    <button class="bt" id="btnHint" type="button">Indice</button>
+    <button class="bt" id="btnDir" type="button">Sens ⇄</button>
+    <div id="side">
+      <h3>Au clavier</h3>
+      <ul class="keys">
+        <li>Lettres : remplir la case</li>
+        <li>Flèches : se déplacer</li>
+        <li>Espace : changer de sens</li>
+        <li>Tab ou Entrée : mot suivant</li>
+        <li>Retour arrière : effacer</li>
+      </ul>
+    </div>
+  </div>
+  <div id="kb" aria-label="Clavier"></div>
+  <div id="sync">Sauvegarde : en attente</div>
+</div>
+
+<dialog id="dSet"><form method="dialog" class="dl" id="fSet">
+  <h2>Réglages</h2>
+  <h3>Taille de la grille</h3>
+  <div class="chips" id="sizes"></div>
+  <p class="small">Colonnes × lignes, cases définitions comprises. Prend effet à la prochaine grille.</p>
+  <h3>Niveau : <span id="setLvl"></span></h3>
+  <input type="range" id="rngLvl" min="1" max="10" step="0.5" aria-label="Niveau">
+  <label class="sw"><input type="checkbox" id="chkAuto"> Ajuster le niveau tout seul, en douceur</label>
+  <p class="small">Plus tu remplis vite et sans aide, plus les définitions deviennent subtiles et les mots rares. Le niveau bouge d'au plus 0,25 par grille.</p>
+  <div class="row"><button class="bt" type="button" id="btnReset">Effacer ma progression</button><button class="bt pri" value="ok">Fermer</button></div>
+</form></dialog>
+
+<dialog id="dProg"><div class="dl">
+  <h2>Ta progression</h2>
+  <div class="kpis"><div><b id="pLvl"></b><span>niveau</span></div><div><b id="pDone"></b><span>grilles finies</span></div><div><b id="pAvg"></b><span>temps moyen</span></div></div>
+  <p class="small" id="pNext"></p>
+  <div class="meter"><i id="pMeter"></i></div>
+  <h3>Niveau après chacune des dernières grilles</h3>
+  <div class="hist" id="pHist"></div>
+  <p class="small" id="pHistN"></p>
+  <div class="row"><button class="bt pri" type="button" data-close>Fermer</button></div>
+</div></dialog>
+
+<dialog id="dWin"><div class="dl">
+  <h2 id="wT">Bravo !</h2>
+  <p id="wS"></p>
+  <div class="kpis"><div><b id="wTime"></b><span>temps</span></div><div><b id="wHint"></b><span>indices</span></div><div><b id="wErr"></b><span>erreurs</span></div></div>
+  <p><span class="big" id="wLvl"></span> <span id="wDelta"></span></p>
+  <p class="small" id="wMsg"></p>
+  <div class="row"><button class="bt" type="button" data-close>Revoir la grille</button><button class="bt pri" type="button" id="wNew">Grille suivante</button></div>
+</div></dialog>
+
+<dialog id="dAsk"><div class="dl">
+  <h2 id="aT"></h2><p id="aM"></p>
+  <div class="row"><button class="bt" type="button" id="aNo">Annuler</button><button class="bt pri" type="button" id="aYes">Oui</button></div>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+
+<script src="lexique.js"></script>
+<script src="generateur.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const SIZES = [[7,7],[9,9],[9,12],[11,11],[11,14],[13,13]];
+const BANDS = [[1,'Débutant'],[2.5,'Facile'],[4.5,'Moyen'],[6.5,'Difficile'],[8.5,'Expert']];
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const norm = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/gi,'OE').replace(/æ/gi,'AE').toUpperCase().replace(/[^A-Z]/g,'');
+const fmtN = x => x.toFixed(1).replace('.', ',');
+const fmtT = s => { s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s/60)%60, x = s%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); };
+const band = r => { let n = BANDS[0][1]; for (const [a,t] of BANDS) if (r >= a) n = t; return n; };
+const pHard = r => clamp((r-2)/6, 0, 1);
+const revFrac = r => clamp(0.32 - 0.055*(r-1), 0, 0.32);
+const use = n => { try { return window.claude?.use?.(n) ?? Promise.resolve(null); } catch { return Promise.resolve(null); } };
+
+let prof = { v:1, rating:2, auto:true, size:[9,9], done:0, hist:[], recent:[], upd:0 };
+let game = null;      // grille en cours
+let reserve = null;   // prochain lot de mots déjà demandé à Claude
+let sel = null;       // {i, h}
+let busy = false, fetching = null;
+
+// ---------- Sauvegarde (Claude d'abord, navigateur en secours) ----------
+let db = null, uid = null, cloudRead = false;
+const LS = 'motsfleches.v1';
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify({prof, game, reserve})); } catch {} }
+function loadLocal(){ try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch { return null; } }
+const docState = {};
+function setSync(t){ $('sync').textContent = t; }
+function cloudWrite(name, obj){
+  if (!db || !uid || !cloudRead) return;
+  const st = docState[name] ||= {busy:false, next:null, last:''};
+  const s = JSON.stringify(obj ?? null);
+  if (s === st.last && !st.next) return;
+  st.next = s;
+  clearTimeout(st.t);
+  st.t = setTimeout(flush, 1200);
+  async function flush(){
+    if (st.busy || st.next == null) return;
+    const body = st.next; st.next = null; st.busy = true;
+    try {
+      await db.doc('data/users/'+uid+'/'+name).set({ json: body, at: Date.now() });
+      st.last = body; setSync('Sauvegardé sur Claude ✓');
+    } catch (e) {
+      setSync('Sauvegarde sur Claude impossible pour le moment — gardée sur cet appareil');
+    }
+    st.busy = false;
+    if (st.next != null) flush();
+  }
+}
+function save(what = 'all'){
+  if (game) game.upd = Date.now();
+  saveLocal();
+  if (what === 'all' || what === 'prof') cloudWrite('profil', prof);
+  if (what === 'all' || what === 'game') cloudWrite('partie', game);
+  if (what === 'all' || what === 'res') cloudWrite('reserve', reserve);
+}
+async function connectCloud(){
+  const [d, u] = await Promise.all([use('db'), use('user')]);
+  if (!d || !u) { setSync('Sauvegarde sur cet appareil (Claude indisponible ici)'); return; }
+  try { uid = await u.id(); } catch { uid = null; }
+  if (!uid) { setSync('Sauvegarde sur cet appareil'); return; }
+  db = d;
+  setSync('Lecture de ta sauvegarde sur Claude…');
+  const read = async name => {
+    const snap = await db.doc('data/users/'+uid+'/'+name).get();
+    if (!snap.exists) return undefined;
+    try { return JSON.parse(snap.data().json); } catch { return undefined; }
+  };
+  try {
+    const timer = new Promise((_, rej) => setTimeout(() => rej(new Error('délai')), 10000));
+    const [p, g, r] = await Promise.race([Promise.all([read('profil'), read('partie'), read('reserve')]), timer]);
+    if (p && (p.upd || 0) > (prof.upd || 0)) { prof = fixProf(p); }
+    if (g && (!game || (g.upd || 0) > (game.upd || 0))) { game = g; sel = null; mountGame(); }
+    if (r && !reserve) reserve = r;
+    cloudRead = true;
+    renderLevel();
+    setSync('Sauvegardé sur Claude ✓');
+    save('all');
+  } catch {
+    setSync('Sauvegarde sur Claude injoignable — gardée sur cet appareil');
+  }
+}
+function fixProf(p){
+  const d = { v:1, rating:2, auto:true, size:[9,9], done:0, hist:[], recent:[], upd:0 };
+  return Object.assign(d, p || {});
+}
+
+// ---------- Mots demandés à Claude ----------
+const samp = use('sample');
+function styleFor(r){
+  if (r < 2.5) return 'très facile : définitions directes et évidentes, mots très courants du quotidien';
+  if (r < 4.5) return 'facile : définitions classiques de mots fléchés, mots courants';
+  if (r < 6.5) return 'moyen : définitions classiques de mots fléchés avec des synonymes moins immédiats, quelques mots moins courants';
+  if (r < 8.5) return 'difficile : définitions indirectes, sens figurés, quelques jeux de mots, vocabulaire plus riche';
+  return 'expert : définitions à double sens, calembours et pièges des mots fléchés de force 4, vocabulaire rare mais réel';
+}
+function lengthPlan(maxLen){
+  const plan = [[3,16],[4,18],[5,16],[6,12],[7,10],[8,8],[9,6],[10,5],[11,4],[12,3]];
+  return plan.filter(([l]) => l <= maxLen);
+}
+async function askClaude(rating, maxLen, onProg){
+  const s = await samp;
+  if (!s) return null;
+  const plan = lengthPlan(maxLen);
+  const total = plan.reduce((a, [, n]) => a + n, 0);
+  const abc = 'ABCDEFGHILMNOPRSTUV'.split('').sort(() => Math.random() - .5).slice(0, 7).join(', ');
+  const avoid = prof.recent.slice(-160).join(', ');
+  const prompt = `Tu es auteur de grilles de mots fléchés françaises, comme celles des magazines de jeux.
+Donne ${total} mots français différents pour une nouvelle grille, niveau ${fmtN(rating)} sur 10 (${styleFor(rating)}).
+
+Règles :
+- Vrais mots du dictionnaire français : noms, verbes (infinitif ou formes conjuguées), adjectifs, adverbes. Pas de sigle, pas de nom propre sauf s'il est très connu.
+- Un seul mot, sans espace, ni trait d'union, ni apostrophe.
+- Longueurs : ${plan.map(([l, n]) => n + ' mots de ' + l + ' lettres').join(', ')}.
+- Aucun thème : les mots viennent de domaines tous différents, sans lien entre eux.
+- Pour varier, au moins un tiers des mots commencent par l'une de ces lettres : ${abc}.
+${avoid ? '- N\'utilise aucun de ces mots, déjà vus récemment : ' + avoid + '.\n' : ''}- Définitions dans le style des vrais mots fléchés : très courtes (2 à 5 mots, 28 caractères au plus), sans article inutile au début, sans contenir le mot ni sa racine, et justes.
+
+Réponds uniquement par un tableau JSON, sans texte autour : [["MOT","définition"], ...]`;
+  const res = await s(prompt, {
+    modelTier: 'default', cache: false,
+    onText: ({ text }) => onProg?.(Math.min(1, ((text.match(/\]\s*,/g) || []).length) / total))
+  });
+  const t = res.text || '';
+  const a = t.indexOf('['), b = t.lastIndexOf(']');
+  if (a < 0 || b < a) throw new Error('réponse illisible');
+  let arr = JSON.parse(t.slice(a, b + 1));
+  const out = [], seen = new Set();
+  for (const it of arr) {
+    if (!Array.isArray(it) || it.length < 2) continue;
+    const w = norm(it[0]);
+    let d = String(it[1] || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (w.length < 2 || w.length > 12 || !d || seen.has(w)) continue;
+    if (/\s|-/.test(String(it[0]).trim())) continue;
+    if (w.length >= 4 && norm(d).includes(w)) continue;
+    seen.add(w); out.push([w, d]);
+  }
+  return out;
+}
+function prefetch(){
+  if (fetching || reserve || !cloudOk()) return;
+  const r = prof.rating, maxLen = 12;
+  fetching = askClaude(r, maxLen).then(words => {
+    if (words && words.length >= 30) { reserve = { words, rating: r, maxLen, at: Date.now() }; save('res'); }
+  }).catch(() => {}).finally(() => { fetching = null; });
+}
+let sampleOk = false;
+const cloudOk = () => sampleOk;
+
+// ---------- Nouvelle grille ----------
+function buildPool(ia, rating){
+  const pool = [], seen = new Set();
+  for (const [w, d] of ia) if (!seen.has(w)) { seen.add(w); pool.push({ w, d, ia: 1 }); }
+  const hard = pHard(rating);
+  for (const e of LEXIQUE) if (!seen.has(e.w)) {
+    seen.add(e.w);
+    pool.push({ w: e.w, d: Math.random() < hard ? e.h : e.e, ia: ia.length ? 0 : (e.w.length >= 4 ? 1 : 0) });
+  }
+  return pool;
+}
+function showLoad(on, title, sub, p){
+  $('load').classList.toggle('on', on);
+  if (title != null) $('loadT').textContent = title;
+  if (sub != null) $('loadS').textContent = sub;
+  if (p != null) $('loadP').style.width = Math.round(p * 100) + '%';
+}
+async function newGrid(){
+  if (busy) return;
+  if (game && !game.done && userLetters() > 0) {
+    const ok = await ask('Abandonner la grille en cours ?', prof.auto ? 'Une grille abandonnée fait un peu baisser le niveau.' : 'La grille en cours sera perdue.');
+    if (!ok) return;
+    if (prof.auto) { prof.rating = clamp(prof.rating - 0.15, 1, 10); prof.hist.push({ at: Date.now(), r: prof.rating, dr: -0.15, ab: 1 }); prof.upd = Date.now(); }
+  }
+  busy = true;
+  const [C, R] = prof.size, maxLen = Math.max(R, C) - 1, rating = prof.rating;
+  $('grid').style.visibility = 'hidden';
+  let ia = null, note = '';
+  if (reserve && Math.abs(reserve.rating - rating) < 1.2) { ia = reserve.words; reserve = null; }
+  if (!ia) {
+    showLoad(true, 'Claude invente tes mots…', 'Mots et définitions inédits, niveau ' + fmtN(rating) + '. Comptez 15 à 40 secondes.', 0.03);
+    try {
+      ia = await askClaude(rating, maxLen, p => showLoad(true, null, null, 0.05 + p * 0.8));
+      if (ia) sampleOk = true;
+    } catch (e) {
+      ia = null;
+      note = e?.code === 'rate_limited' ? 'Claude est très sollicité : grille faite avec le lexique intégré.' : 'Claude n\'a pas répondu : grille faite avec le lexique intégré.';
+    }
+    if (!ia) { ia = []; if (!note) note = 'Grille faite avec le lexique intégré (Claude indisponible ici).'; }
+  }
+  showLoad(true, 'Construction de la grille…', '', 0.88);
+  const avoid = new Set(prof.recent.slice(-300));
+  MFGen.generate(buildPool(ia.filter(([w]) => w.length <= maxLen), rating), R, C,
+    { avoid, seed: (Math.random() * 2 ** 31) | 0, budget: R * C > 120 ? 1600 : 1100, progress: p => showLoad(true, null, null, 0.88 + p * 0.12) },
+    res => {
+      game = makeGame(res, R, C, rating, ia.length ? 'claude' : 'lexique');
+      sel = null;
+      mountGame();
+      showLoad(false);
+      busy = false;
+      save('all');
+      if (note) toast(note);
+      prefetch();
+    });
+}
+function makeGame(res, R, C, rating, src){
+  const sol = res.g.map(ch => ch || '#').join('');
+  const words = res.words.map(x => ({ w: x.w, r: x.r, c: x.c, h: x.h, d: x.d }));
+  const letters = []; for (let i = 0; i < sol.length; i++) if (sol[i] !== '#') letters.push(i);
+  const nGiv = Math.round(letters.length * revFrac(rating));
+  const giv = letters.sort(() => Math.random() - .5).slice(0, nGiv).sort((a, b) => a - b);
+  const ent = Array.from(sol, (ch, i) => giv.includes(i) ? ch : ' ').join('');
+  return { id: Date.now().toString(36), R, C, sol, words, ent, giv, hin: [], bad: [], t: 0, hints: 0, errs: 0, rating, src, done: false, upd: Date.now(), start: Date.now() };
+}
+
+// ---------- Affichage ----------
+let cells = [], cellWord = [], clueEls = [];
+function mountGame(){
+  const g = $('grid');
+  if (!game) { g.innerHTML = ''; return; }
+  const { R, C, sol, words } = game;
+  g.style.gridTemplateColumns = `repeat(${C}, var(--cs))`;
+  cellWord = Array.from({ length: R * C }, () => ({ h: -1, v: -1 }));
+  const clues = new Map();
+  words.forEach((w, k) => {
+    for (let j = 0; j < w.w.length; j++) {
+      const i = (w.r + (w.h ? 0 : j)) * C + w.c + (w.h ? j : 0);
+      cellWord[i][w.h ? 'h' : 'v'] = k;
+    }
+    const ci = w.h ? w.r * C + w.c - 1 : (w.r - 1) * C + w.c;
+    const o = clues.get(ci) || {};
+    o[w.h ? 'h' : 'v'] = k;
+    clues.set(ci, o);
+  });
+  const html = [];
+  for (let i = 0; i < R * C; i++) {
+    if (sol[i] !== '#') { html.push(`<div class="c l" data-i="${i}" role="gridcell"></div>`); continue; }
+    const o = clues.get(i);
+    if (!o) { html.push('<div class="c x"></div>'); continue; }
+    const parts = [];
+    if (o.h != null) parts.push(`<div class="q h" data-w="${o.h}"><span></span></div>`);
+    if (o.v != null) parts.push(`<div class="q v" data-w="${o.v}"><span></span></div>`);
+    html.push(`<div class="c d">${parts.join('')}</div>`);
+  }
+  g.innerHTML = html.join('');
+  cells = [...g.children];
+  clueEls = [];
+  g.querySelectorAll('.q').forEach(q => { const k = +q.dataset.w; clueEls[k] = q; q.firstChild.textContent = words[k].d; });
+  g.style.visibility = '';
+  fit();
+  paintAll();
+  if (!sel) { const first = words.findIndex(w => true); if (first >= 0) selectWord(first, false); }
+  updateClue();
+  renderLevel();
+}
+function fit(){
+  if (!game) return;
+  const w = $('wrap'), pad = 24;
+  const cs = Math.floor(Math.min((w.clientWidth - pad - game.C) / game.C, (w.clientHeight - pad - game.R) / game.R, 66));
+  document.documentElement.style.setProperty('--cs', Math.max(18, cs) + 'px');
+  requestAnimationFrame(shrinkClues);
+}
+function shrinkClues(){
+  const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs')) || 30;
+  for (const q of clueEls) {
+    if (!q) continue;
+    const sp = q.firstChild; let f = cs * (q.parentNode.children.length > 1 ? 0.19 : 0.22);
+    sp.style.fontSize = f + 'px';
+    let n = 0;
+    while ((sp.scrollHeight > q.clientHeight + 1 || sp.scrollWidth > q.clientWidth + 1) && f > 5 && n++ < 14) { f *= 0.9; sp.style.fontSize = f + 'px'; }
+  }
+}
+function paintCell(i){
+  const el = cells[i]; if (!el || !el.classList.contains('l')) return;
+  const ch = game.ent[i];
+  el.textContent = ch === ' ' ? '' : ch;
+  el.classList.toggle('giv', game.giv.includes(i));
+  el.classList.toggle('hin', game.hin.includes(i));
+  el.classList.toggle('bad', game.bad.includes(i));
+}
+function paintAll(){ for (let i = 0; i < cells.length; i++) paintCell(i); paintSel(); }
+function wordCells(k){ const w = game.words[k]; return Array.from(w.w, (_, j) => (w.r + (w.h ? 0 : j)) * game.C + w.c + (w.h ? j : 0)); }
+function curWord(){ if (!sel) return -1; const o = cellWord[sel.i]; return sel.h ? o.h : o.v; }
+function paintSel(){
+  for (const el of cells) el.classList.remove('w', 'a');
+  for (const q of clueEls) q?.classList.remove('qa');
+  const k = curWord();
+  if (k >= 0) { for (const i of wordCells(k)) cells[i].classList.add('w'); clueEls[k]?.classList.add('qa'); }
+  if (sel) cells[sel.i].classList.add('a');
+}
+function updateClue(){
+  const k = game ? curWord() : -1;
+  if (k < 0) return;
+  const w = game.words[k];
+  $('clueA').textContent = w.h ? '→' : '↓';
+  $('clueT').textContent = w.d;
+  $('clueL').textContent = w.w.length + ' lettres';
+}
+function renderLevel(){
+  $('lvlN').textContent = fmtN(prof.rating);
+  $('lvlT').textContent = band(prof.rating);
+}
+
+// ---------- Sélection et saisie ----------
+function selectCell(i, h){
+  const o = cellWord[i];
+  if (h == null) h = sel && sel.i === i ? !sel.h : (sel ? sel.h : true);
+  if (h && o.h < 0) h = false; else if (!h && o.v < 0) h = true;
+  sel = { i, h }; paintSel(); updateClue();
+}
+function selectWord(k, firstEmpty = true){
+  const cs = wordCells(k);
+  const i = firstEmpty ? (cs.find(x => game.ent[x] === ' ') ?? cs[0]) : cs[0];
+  sel = { i, h: game.words[k].h }; paintSel(); updateClue();
+}
+const locked = i => game.giv.includes(i) || game.hin.includes(i) || game.done;
+function nextWord(dir = 1){
+  const n = game.words.length; let k = curWord();
+  for (let s = 1; s <= n; s++) {
+    const j = ((k + dir * s) % n + n) % n;
+    if (wordCells(j).some(x => game.ent[x] === ' ')) return selectWord(j);
+  }
+  if (k >= 0) selectWord(((k + dir) % n + n) % n, false);
+}
+function typeLetter(ch){
+  if (!game || !sel || game.done) return;
+  const i = sel.i;
+  if (!locked(i)) {
+    game.ent = game.ent.slice(0, i) + ch + game.ent.slice(i + 1);
+    game.bad = game.bad.filter(x => x !== i);
+    paintCell(i);
+  }
+  const k = curWord(), cs = wordCells(k), p = cs.indexOf(i);
+  const after = cs.slice(p + 1).find(x => game.ent[x] === ' ');
+  if (after != null) sel.i = after;
+  else if (cs.some(x => game.ent[x] === ' ')) sel.i = cs.find(x => game.ent[x] === ' ');
+  else if (p < cs.length - 1) sel.i = cs[p + 1];
+  else { paintSel(); afterInput(); return nextWord(); }
+  paintSel(); afterInput();
+}
+function erase(){
+  if (!game || !sel || game.done) return;
+  const i = sel.i;
+  if (game.ent[i] !== ' ' && !locked(i)) { setEnt(i, ' '); return afterInput(); }
+  const cs = wordCells(curWord()), p = cs.indexOf(i);
+  if (p > 0) { sel.i = cs[p - 1]; if (!locked(sel.i)) setEnt(sel.i, ' '); paintSel(); afterInput(); }
+}
+function setEnt(i, ch){ game.ent = game.ent.slice(0, i) + ch + game.ent.slice(i + 1); game.bad = game.bad.filter(x => x !== i); paintCell(i); }
+function move(dr, dc){
+  if (!game || !sel) return;
+  let r = Math.floor(sel.i / game.C), c = sel.i % game.C;
+  for (;;) {
+    r += dr; c += dc;
+    if (r < 0 || c < 0 || r >= game.R || c >= game.C) return;
+    const i = r * game.C + c;
+    if (game.sol[i] !== '#') return selectCell(i, dc !== 0);
+  }
+}
+let saveT;
+function afterInput(){
+  clearTimeout(saveT); saveT = setTimeout(() => save('game'), 600);
+  checkFull();
+}
+function userLetters(){ let n = 0; for (let i = 0; i < game.sol.length; i++) if (game.sol[i] !== '#' && game.ent[i] !== ' ' && !game.giv.includes(i) && !game.hin.includes(i)) n++; return n; }
+function wrongCells(){ const out = []; for (let i = 0; i < game.sol.length; i++) if (game.sol[i] !== '#' && game.ent[i] !== ' ' && game.ent[i] !== game.sol[i]) out.push(i); return out; }
+function checkFull(){
+  const full = [...game.sol].every((ch, i) => ch === '#' || game.ent[i] !== ' ');
+  if (!full || game.done) return;
+  const bad = wrongCells();
+  if (!bad.length) return win();
+  const fresh = bad.filter(i => !game.bad.includes(i));
+  game.errs += fresh.length; game.bad = [...new Set([...game.bad, ...bad])];
+  paintAll(); save('game');
+  toast(bad.length === 1 ? 'Grille remplie, mais une lettre est fausse (en rouge).' : `Grille remplie, mais ${bad.length} lettres sont fausses (en rouge).`);
+}
+function check(){
+  if (!game || game.done) return;
+  const bad = wrongCells();
+  const fresh = bad.filter(i => !game.bad.includes(i));
+  game.errs += fresh.length; game.bad = [...new Set([...game.bad, ...bad])];
+  paintAll(); save('game');
+  toast(bad.length ? (bad.length === 1 ? '1 lettre fausse, en rouge.' : bad.length + ' lettres fausses, en rouge.') : 'Aucune erreur pour l\'instant.');
+}
+function hint(){
+  if (!game || game.done) return;
+  let i = sel && !locked(sel.i) && game.ent[sel.i] !== game.sol[sel.i] ? sel.i : null;
+  if (i == null) { const cs = wordCells(curWord()); i = cs.find(x => !locked(x) && game.ent[x] !== game.sol[x]) ?? null; }
+  if (i == null) { for (let x = 0; x < game.sol.length; x++) if (game.sol[x] !== '#' && !locked(x) && game.ent[x] !== game.sol[x]) { i = x; break; } }
+  if (i == null) return;
+  game.hints++; game.hin.push(i); setEnt(i, game.sol[i]);
+  paintSel(); afterInput();
+}
+
+// ---------- Fin de grille et niveau adaptatif ----------
+function win(){
+  game.done = true; game.bad = [];
+  const L = Math.max(1, [...game.sol].filter(c => c !== '#').length - game.giv.length);
+  const r = game.rating;
+  const tgt = 6 + r * 1.2;                    // secondes par lettre attendues à ce niveau
+  const speed = clamp(1.6 - (game.t / L) / tgt, 0, 1);
+  const acc = clamp(1 - (2 * game.hints + game.errs) / L * 2.5, 0, 1);
+  const ease = 0.4 * speed + 0.6 * acc;
+  let dr = clamp((ease - 0.6) * 0.5, -0.25, 0.25);
+  dr = Math.round(dr * 20) / 20;
+  const before = prof.rating;
+  if (prof.auto) prof.rating = clamp(prof.rating + dr, 1, 10);
+  prof.done++;
+  prof.hist.push({ at: Date.now(), r: prof.rating, dr: prof.auto ? dr : 0, t: Math.round(game.t), n: L, h: game.hints, e: game.errs, sz: game.C + 'x' + game.R });
+  prof.hist = prof.hist.slice(-60);
+  prof.recent = [...prof.recent.filter(w => !game.words.some(x => x.w === w)), ...game.words.map(x => x.w)].slice(-400);
+  prof.upd = Date.now();
+  paintAll(); renderLevel(); save('all');
+  $('wT').textContent = ease > 0.85 ? 'Impeccable !' : ease > 0.6 ? 'Bravo !' : 'Grille terminée';
+  $('wS').textContent = `${game.words.length} mots, ${L} lettres trouvées.`;
+  $('wTime').textContent = fmtT(game.t); $('wHint').textContent = game.hints; $('wErr').textContent = game.errs;
+  $('wLvl').textContent = fmtN(prof.rating);
+  $('wDelta').textContent = !prof.auto ? 'niveau fixe' : dr > 0 ? `▲ +${fmtN(dr)}` : dr < 0 ? `▼ ${fmtN(dr)}` : '= stable';
+  $('wMsg').textContent = !prof.auto ? 'L\'ajustement automatique est coupé dans les réglages.'
+    : dr > 0 ? 'Tu as été à l\'aise : la prochaine grille sera un peu plus corsée.'
+    : dr < 0 ? 'Grille plus difficile pour toi : la suivante sera un peu plus douce.'
+    : 'Le niveau te convient, on garde ce rythme.';
+  if (band(before) !== band(prof.rating)) $('wMsg').textContent += ` Nouveau palier : ${band(prof.rating)}.`;
+  $('dWin').showModal();
+}
+
+// ---------- Dialogues ----------
+function ask(title, msg){
+  return new Promise(res => {
+    $('aT').textContent = title; $('aM').textContent = msg;
+    const d = $('dAsk');
+    const done = v => { d.close(); $('aYes').onclick = $('aNo').onclick = null; res(v); };
+    $('aYes').onclick = () => done(true); $('aNo').onclick = () => done(false);
+    d.oncancel = () => done(false);
+    d.showModal();
+  });
+}
+let toastT;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
+function openSettings(){
+  $('sizes').innerHTML = SIZES.map(([c, r]) => `<button type="button" class="chip" data-s="${c}x${r}" aria-pressed="${prof.size[0] === c && prof.size[1] === r}">${c} × ${r}</button>`).join('');
+  $('rngLvl').value = prof.rating; $('setLvl').textContent = fmtN(prof.rating) + ' · ' + band(prof.rating);
+  $('chkAuto').checked = prof.auto;
+  $('dSet').showModal();
+}
+function openProg(){
+  const h = prof.hist.filter(x => !x.ab);
+  $('pLvl').textContent = fmtN(prof.rating);
+  $('pDone').textContent = prof.done;
+  $('pAvg').textContent = h.length ? fmtT(h.slice(-10).reduce((a, x) => a + (x.t || 0), 0) / Math.min(10, h.length)) : '—';
+  const idx = BANDS.findIndex(([a]) => a > prof.rating);
+  const lo = BANDS[idx < 0 ? BANDS.length - 1 : idx - 1][0], hi = idx < 0 ? 10 : BANDS[idx][0];
+  $('pMeter').style.width = Math.round(clamp((prof.rating - lo) / (hi - lo), 0, 1) * 100) + '%';
+  $('pNext').textContent = idx < 0 ? 'Palier Expert atteint.' : `${band(prof.rating)} — prochain palier : ${BANDS[idx][1]} à ${fmtN(BANDS[idx][0])}.`;
+  const last = prof.hist.slice(-24);
+  $('pHist').innerHTML = last.map(x => `<i style="height:${Math.round(x.r / 10 * 100)}%" title="${fmtN(x.r)}"></i>`).join('');
+  $('pHistN').textContent = last.length ? `${last.length} dernières grilles, de gauche à droite (sur 10).` : 'Pas encore de grille terminée.';
+  $('dProg').showModal();
+}
+
+// ---------- Événements ----------
+$('grid').addEventListener('click', e => {
+  if (!game) return;
+  const q = e.target.closest('.q');
+  if (q) return selectWord(+q.dataset.w);
+  const l = e.target.closest('.l');
+  if (l) selectCell(+l.dataset.i);
+});
+$('btnNew').onclick = newGrid;
+$('wNew').onclick = () => { $('dWin').close(); newGrid(); };
+$('btnCheck').onclick = check;
+$('btnHint').onclick = hint;
+$('btnDir').onclick = () => { if (sel) selectCell(sel.i, !sel.h); };
+$('btnSet').onclick = openSettings;
+$('lvl').onclick = openProg;
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('sizes').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  prof.size = b.dataset.s.split('x').map(Number); prof.upd = Date.now();
+  $('sizes').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+  save('prof');
+});
+$('rngLvl').oninput = e => { prof.rating = +e.target.value; prof.upd = Date.now(); $('setLvl').textContent = fmtN(prof.rating) + ' · ' + band(prof.rating); renderLevel(); };
+$('rngLvl').onchange = () => { reserve = null; save('all'); };
+$('chkAuto').onchange = e => { prof.auto = e.target.checked; prof.upd = Date.now(); save('prof'); };
+$('btnReset').onclick = async () => {
+  $('dSet').close();
+  if (!(await ask('Effacer ta progression ?', 'Le niveau revient à 2, l\'historique et la liste des mots déjà vus sont vidés.'))) return;
+  prof = fixProf({ size: prof.size, upd: Date.now() }); renderLevel(); save('prof'); toast('Progression remise à zéro.');
+};
+const KB = ['AZERTYUIOP', 'QSDFGHJKLM', '⇄WXCVBN⌫'];
+$('kb').innerHTML = KB.map(r => `<div class="kr">${[...r].map(k => `<button type="button" class="k${k === '⇄' || k === '⌫' ? ' w2' : ''}" data-k="${k}" aria-label="${k === '⇄' ? 'Changer de sens' : k === '⌫' ? 'Effacer' : k}">${k}</button>`).join('')}</div>`).join('');
+$('kb').addEventListener('click', e => {
+  const b = e.target.closest('.k'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === '⌫') erase(); else if (k === '⇄') { if (sel) selectCell(sel.i, !sel.h); } else typeLetter(k);
+});
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!game) return;
+  const k = e.key;
+  if (k.length === 1 && /\p{L}/u.test(k)) { const ch = norm(k); if (ch.length === 1) { e.preventDefault(); typeLetter(ch); } return; }
+  const map = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+  if (map[k]) { e.preventDefault(); return move(...map[k]); }
+  if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); return erase(); }
+  if (k === ' ') { e.preventDefault(); if (sel) selectCell(sel.i, !sel.h); return; }
+  if (k === 'Tab' || k === 'Enter') { e.preventDefault(); return nextWord(e.shiftKey ? -1 : 1); }
+});
+const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && matchMedia('(max-width: 899px)').matches;
+document.body.classList.toggle('touch', touch);
+new ResizeObserver(fit).observe($('wrap'));
+setInterval(() => {
+  if (!game || game.done || document.hidden || busy || document.querySelector('dialog[open]')) return;
+  game.t += 1; $('timer').textContent = fmtT(game.t);
+  if (game.t % 15 === 0) save('game');
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && game) save('all'); });
+
+// ---------- Démarrage ----------
+const hot = window.claude?.hot;
+function start(d){
+  const loc = loadLocal();
+  const src = d && d.prof ? d : loc;
+  if (src) { prof = fixProf(src.prof); game = src.game || null; reserve = src.reserve || null; if (d?.sel) sel = d.sel; }
+  renderLevel();
+  if (game) { mountGame(); $('timer').textContent = fmtT(game.t); }
+  else { $('clueT').textContent = 'Bienvenue ! Choisis ta taille dans les réglages, puis « Nouvelle grille ». Claude invente les mots à chaque fois.'; }
+  connectCloud();
+}
+hot?.snapshot?.(() => ({ prof, game, reserve, sel }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
